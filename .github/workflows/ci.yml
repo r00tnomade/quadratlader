@@ -1,7 +1,9 @@
 name: CI
 
 on:
-  workflow_dispatch:  # manual only, to save Actions minutes
+  push:
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
