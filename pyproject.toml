@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quadratlader"
+dynamic = ["version"]
+description = "Download the files of your Moodle courses. Unofficial, not a project of TH Mannheim."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.8"
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+]
+
+[project.optional-dependencies]
+certifi = ["certifi"]
+
+[project.scripts]
+quadratlader = "quadratlader:main"
+
+[project.urls]
+Source = "https://github.com/r00tnomade/quadratlader"
+
+[tool.setuptools]
+py-modules = ["quadratlader"]
+
+[tool.setuptools.dynamic]
+version = { attr = "quadratlader.__version__" }

@@ -1,157 +1,105 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="quadratlader: Deine Moodle-Kurse. Offline. In Ordnung." width="100%">
+  <img src="assets/banner.svg" alt="quadratlader: Your Moodle courses. Offline. In order." width="100%">
 </p>
 
-# quadratlader
+<p align="center">
+  <a href="https://github.com/r00tnomade/quadratlader/actions/workflows/ci.yml"><img src="https://github.com/r00tnomade/quadratlader/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/python-3.8%2B-333333" alt="Python 3.8+">
+  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-727880" alt="Linux | macOS | Windows">
+  <img src="https://img.shields.io/badge/license-MIT-C12552" alt="MIT license">
+</p>
 
-Kommandozeilentool, das Kursdateien aus Moodle über die Webservice-API herunterlädt und nach Kurs und Abschnitt sortiert ablegt.
+**quadratlader** is a small command-line tool that downloads every file from your Moodle courses and sorts it by course and section. Run it again whenever you like: it only fetches what is new and never overwrites anything.
 
-> **Inoffizielles Projekt.** quadratlader ist ein privates Projekt von Studierenden. Es ist nicht mit der Technischen Hochschule Mannheim verbunden und wird von ihr weder unterstützt noch geprüft. Der Name der Hochschule und ihrer Moodle-Instanz (moodle.hs-mannheim.de) wird nur genannt, um zu beschreiben, womit das Tool kompatibel ist. Der Projektname spielt auf Mannheim als "Quadratestadt" an.
+> [!NOTE]
+> **Unofficial project.** quadratlader is a private project by students. It is not affiliated with, endorsed by, or reviewed by Technische Hochschule Mannheim. The university and its Moodle instance (moodle.hs-mannheim.de) are named only to describe compatibility. The name is a nod to Mannheim, the "city of squares" (*Quadratestadt*); *Lader* is German for "loader".
 
 ## Features
 
-- Lädt Dateien und Ordner aus allen Kursen, in die du eingeschrieben bist, oder nur aus ausgewählten Kursen.
-- Überspringt vorhandene Dateien und überschreibt nie etwas. Ein erneuter Lauf lädt nur Neues nach.
-- Legt alles ab als `<Zielordner>/<Kurs-Kurzname>/<Abschnitt>/<Datei>`, mit Dateinamen, die auf Linux, macOS und Windows gültig sind.
-- Speichert nur das Moodle-Token, nie dein Kennwort.
-- Läuft auf Linux, macOS und Windows, nur mit der Python-Standardbibliothek (`certifi` ist optional).
-- Funktioniert mit moodle.hs-mannheim.de und über `--base-url` mit anderen Moodle-Instanzen (`https://` ist Pflicht).
-
-Es werden nur Dateien aus Aktivitäten vom Typ "Datei" und "Verzeichnis" geladen. Dateien, deren Name "Datenschutz" oder "Impressum" enthält, werden ausgelassen.
-
-## Voraussetzungen
-
-- Python 3.8 oder neuer (der Code nutzt den Walrus-Operator)
-- Ein Moodle-Konto auf der gewünschten Instanz
-- Optional: `certifi` für die CA-Zertifikate (siehe [Fehlerbehebung](#fehlerbehebung))
+- Downloads files and folders from all courses you are enrolled in, or only from the ones you pick.
+- Skips existing files and never overwrites. Interrupted downloads leave no half-written files behind.
+- Saves to `<out>/<course>/<section>/<file>` with file names that are valid on Linux, macOS and Windows.
+- Stores only a Moodle token, never your password, and sends it only to the Moodle host you chose.
+- One file, Python standard library only. `certifi` is used if installed.
+- Works with moodle.hs-mannheim.de by default and with any other Moodle instance via `--base-url` (HTTPS only).
 
 ## Installation
 
-Per Git:
+You need Python 3.8 or newer and a Moodle account.
+
+**With pipx** (gives you a `quadratlader` command):
 
 ```sh
-git clone https://github.com/r00tnomade/quadratlader.git
-cd quadratlader
+pipx install git+https://github.com/r00tnomade/quadratlader.git
 ```
 
-Oder die Datei `quadratlader.py` einzeln herunterladen und in einen beliebigen Ordner legen. Eine weitere Installation ist nicht nötig.
+**Without installing anything:** download [`quadratlader.py`](quadratlader.py) and run it with `python3 quadratlader.py` (Windows: `py quadratlader.py`). The examples below use the `quadratlader` command; substitute as needed.
 
-## Nutzung
-
-macOS und Linux verwenden `python3`, Windows verwendet den Launcher `py`. Die Beispiele unten zeigen `python3`; unter Windows ersetzt du `python3` durch `py`.
-
-### 1. Anmelden (einmalig)
+## Usage
 
 ```sh
-python3 quadratlader.py login
+quadratlader login              # once: asks for username and password, stores a token
+quadratlader --list             # show the courses you are enrolled in
+quadratlader                    # download everything into ./Moodle
+quadratlader --courses 3909 MA1 # only some courses, by ID or part of the short name
+quadratlader --out ~/uni/Moodle # choose another folder
 ```
 
-```powershell
-py quadratlader.py login
-```
-
-Das Tool fragt Anmeldenamen und Kennwort ab (das Kennwort wird nicht angezeigt), holt ein Token und speichert nur dieses. Mit `--base-url` meldest du dich an einer anderen Moodle-Instanz an:
-
-```sh
-python3 quadratlader.py login --base-url https://moodle.example.org
-```
-
-### 2. Kurse anzeigen
-
-```sh
-python3 quadratlader.py --list
-```
-
-Ausgabe pro Kurs: ID, Kurzname, vollständiger Name.
-
-### 3. Herunterladen
-
-```sh
-# alle eingeschriebenen Kurse nach ./Moodle
-python3 quadratlader.py
-
-# nur bestimmte Kurse, per ID oder Teil des Kurznamens
-python3 quadratlader.py --courses 3909 MA1
-
-# anderer Zielordner
-python3 quadratlader.py --out ~/Studium/Moodle
-```
-
-Beispielausgabe:
+Example output:
 
 ```text
 MA1
-  + MA1/Woche 1/Skript.pdf
+  + MA1/Week 1/Lecture notes.pdf
 
-Fertig: 1 neu, 12 uebersprungen (schon vorhanden), 0 fehlgeschlagen.
-Ordner: /home/du/Moodle
+Done: 1 new, 12 skipped (already present), 0 failed.
+Folder: /home/you/Moodle
 ```
 
-`download` ist der Standardbefehl und kann weggelassen werden.
-
-### Optionen
-
-| Option | Bedeutung |
+| Option | Meaning |
 |---|---|
-| `login` / `download` | Token holen und speichern / Dateien laden (Standard) |
-| `--base-url URL` | Moodle-Adresse, Standard `https://moodle.hs-mannheim.de` |
-| `--out ORDNER` | Zielordner, Standard `./Moodle` |
-| `--courses ID\|NAME ...` | Kurs-IDs oder Teile des Kurznamens, Standard: alle |
-| `--list` | nur eingeschriebene Kurse anzeigen |
+| `login` / `download` | get and store a token / fetch files (default) |
+| `--base-url URL` | Moodle address, default `https://moodle.hs-mannheim.de` |
+| `--out DIR` | target folder, default `./Moodle` |
+| `--courses ID\|NAME ...` | course IDs or parts of the short name, default all |
+| `--list` | only list enrolled courses |
+| `--version` | print the version |
 
-## Wo liegt das Token?
+Only files from *File* and *Folder* activities are downloaded. Moodle's privacy policy and imprint attachments are skipped.
 
-| System | Pfad |
+## Your token
+
+| OS | Location |
 |---|---|
+| Linux | `$XDG_CONFIG_HOME/quadratlader/token`, else `~/.config/quadratlader/token` |
 | macOS | `~/Library/Application Support/quadratlader/token` |
-| Linux | `$XDG_CONFIG_HOME/quadratlader/token`, sonst `~/.config/quadratlader/token` |
 | Windows | `%APPDATA%\quadratlader\token` |
 
-Zusätzlich liest das Tool als Rückfall eine ältere Datei `~/.moodle_token`, falls vorhanden.
+Treat the token like a password: anyone who has it can read your Moodle data. On Linux and macOS the file is created with mode `600`. To log out, delete the file. Depending on your instance, you can also revoke the token in Moodle under *Preferences → Security keys*. For compatibility the tool also reads an older `~/.moodle_token` if one exists.
 
-**Behandle das Token wie ein Passwort.** Wer es hat, kann auf deine Moodle-Daten zugreifen. Die Datei wird unter macOS und Linux mit Rechten `600` angelegt. Abmelden heißt: Token-Datei löschen. Zusätzlich kannst du das Token in Moodle unter Profil → Sicherheitsschlüssel widerrufen, falls deine Instanz das anbietet.
+## Fair use
 
-Das Token wird nur an die angegebene Moodle-Adresse geschickt. Datei-URLs, die auf einen anderen Host zeigen, werden nicht geladen.
+- Only download material from your own courses.
+- Respect your instructors' copyright and your university's rules.
+- Do not redistribute downloaded material or commit it to a repository. `Moodle/` is in `.gitignore` for that reason.
 
-## Fair Use
+## Troubleshooting
 
-- Lade nur Material aus deinen eigenen Kursen.
-- Beachte das Urheberrecht der Lehrenden und die Regeln deiner Hochschule.
-- Gib heruntergeladene Unterlagen nicht weiter und committe sie nicht in ein Repository. Der Ordner `Moodle/` steht deshalb in der `.gitignore`.
+**`CERTIFICATE_VERIFY_FAILED` on macOS with Python from python.org.** These installs ship without CA certificates. Run `Install Certificates.command` from `/Applications/Python 3.x/`, or `python3 -m pip install certifi`. Certificate verification is never turned off.
 
-## Fehlerbehebung
+**`login failed: ...`** The message comes from Moodle. Check username, password and `--base-url`. The tool requests a token for the `moodle_mobile_app` service; instances that disable the mobile app cannot issue one.
 
-**SSL-Fehler (`CERTIFICATE_VERIFY_FAILED`) mit Python von python.org auf macOS.** Diese Installationen bringen keine CA-Zertifikate mit. Führe entweder `Install Certificates.command` aus dem Ordner `/Applications/Python 3.x/` aus oder installiere `certifi`:
+**`connection to Moodle dropped repeatedly`** The server cut off its answer three times in a row. Wait a moment and run the tool again; finished files are skipped.
 
-```sh
-python3 -m pip install certifi
-```
+**`No enrolled course matches: ...`** Use `--list` to look up the ID or short name.
 
-Das Tool nutzt `certifi`, sobald es installiert ist. Die Zertifikatsprüfung bleibt in jedem Fall eingeschaltet.
-
-**`login` schlägt fehl.** Die Fehlermeldung kommt von Moodle ("Anmeldung fehlgeschlagen: ..."). Prüfe Anmeldename und Kennwort und ob `--base-url` zur richtigen Instanz passt. Das Tool fordert das Token für den Dienst `moodle_mobile_app` an; erlaubt eine Instanz das nicht, kann sie kein Token ausstellen.
-
-**"Kein Token gefunden".** Führe zuerst `login` aus.
-
-**"Kein eingeschriebener Kurs passt zu: ...".** Zeige mit `--list` die ID und den Kurznamen an und gib sie bei `--courses` an.
-
-## Tests
+## Development
 
 ```sh
 python3 -m unittest
 ```
 
-## Lizenz
+CI runs the tests on Linux, macOS and Windows with Python 3.8 and 3.13.
 
-[MIT](LICENSE), Copyright (c) 2026 quadratlader contributors.
+## License
 
-## English summary
-
-quadratlader is an unofficial command-line tool by students that downloads course files from Moodle through the Moodle web service API. It is not affiliated with, endorsed by, or reviewed by Technische Hochschule Mannheim; the university's name is used only to describe compatibility. The default instance is moodle.hs-mannheim.de; other instances work via `--base-url` (HTTPS only).
-
-- Skips existing files and never overwrites. Stores only the token, not your password.
-- Runs on Linux, macOS and Windows with the Python standard library only (`certifi` optional).
-- Quick start: `python3 quadratlader.py login`, then `python3 quadratlader.py --list`, then `python3 quadratlader.py` (Windows: `py`).
-- Treat the token like a password. To log out, delete the token file (paths above).
-- Use it only for your own courses, respect instructors' copyright, and do not redistribute or commit downloaded material.
-- Tests: `python3 -m unittest`. License: MIT.
+[MIT](LICENSE)

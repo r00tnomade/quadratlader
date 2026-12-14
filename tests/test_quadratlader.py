@@ -83,13 +83,13 @@ class Courses(unittest.TestCase):
 
     def test_digits_also_match_shortname(self):
         chosen, _ = q.select_courses(self.courses, ["2"])
-        self.assertEqual([c["id"] for c in chosen], [22])  # "2" steckt in "PH-2"
+        self.assertEqual([c["id"] for c in chosen], [22])  # "2" is part of "PH-2"
 
 
 class Paths(unittest.TestCase):
     def test_target_path(self):
-        t = q.target_path(Path("out/MA1"), "Woche 1: Einführung", "/Ordner/Sub/", "a?.pdf")
-        self.assertEqual(t, Path("out/MA1/Woche 1_ Einführung/Ordner/Sub/a_.pdf"))
+        t = q.target_path(Path("out/MA1"), "Week 1: Intro", "/Folder/Sub/", "a?.pdf")
+        self.assertEqual(t, Path("out/MA1/Week 1_ Intro/Folder/Sub/a_.pdf"))
 
     def test_no_traversal(self):
         t = q.target_path(Path("out"), "..", "/../../", "../x")
@@ -98,7 +98,14 @@ class Paths(unittest.TestCase):
     def test_skip_pattern(self):
         self.assertTrue(q.SKIP.search("Impressum.pdf"))
         self.assertTrue(q.SKIP.search("datenschutz.html"))
+        self.assertTrue(q.SKIP.search("Privacy Policy.pdf"))
         self.assertFalse(q.SKIP.search("Skript.pdf"))
+
+
+class Cli(unittest.TestCase):
+    def test_rejects_plain_http(self):
+        with self.assertRaises(SystemExit):
+            q.main(["--base-url", "http://moodle.example.org", "--list"])
 
 
 if __name__ == "__main__":

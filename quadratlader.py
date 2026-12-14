@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""quadratlader: laedt Dateien aus Moodle-Kursen ueber die Webservice-API.
+"""quadratlader: download the files of your Moodle courses via the web service API.
 
-Inoffizielles Hilfstool, kein offizielles Projekt der TH Mannheim.
-Vorhandene Dateien werden uebersprungen, nie ueberschrieben.
-Ablage: <out>/<Kurs-Kurzname>/<Abschnitt>/<Datei>
+Unofficial helper tool, not a project of TH Mannheim.
+Existing files are skipped, never overwritten.
+Layout: <out>/<course short name>/<section>/<file>
 
-    quadratlader.py login                 # einmalig, speichert nur das Token
-    quadratlader.py --list                # eingeschriebene Kurse anzeigen
-    quadratlader.py --courses MA1 3909    # nur diese Kurse (ID oder Namensteil)
-    quadratlader.py                       # alle Kurse laden
+    quadratlader login                  # once; stores only the token
+    quadratlader --list                 # show enrolled courses
+    quadratlader --courses MA1 3909     # only these courses (ID or part of the name)
+    quadratlader                        # download all courses
 """
 import argparse
 import getpass
@@ -24,14 +24,18 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+__version__ = "1.0.0"
+
 BASE = "https://moodle.hs-mannheim.de"
 LEGACY_TOKEN = Path.home() / ".moodle_token"
-SKIP = re.compile(r"Datenschutz|Impressum", re.I)
+# Boilerplate pages Moodle attaches to courses (German "privacy policy" / "imprint").
+SKIP = re.compile(r"Datenschutz|Impressum|privacy|imprint", re.I)
 _BAD_CHARS = re.compile(r'[\x00-\x1f\\/:*?"<>|]+')
 _RESERVED = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$", re.I)
 
 
 def token_path(system=None, env=None, home=None):
+    """Per-user config location of the token file for the given OS."""
     system = system or platform.system()
     env = os.environ if env is None else env
     home = home or Path.home()
@@ -61,13 +65,13 @@ def save_token(path, token):
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(token)
     try:
-        os.chmod(path, 0o600)  # eine schon vorhandene Datei behaelt sonst ihre alten Rechte
+        os.chmod(path, 0o600)  # an existing file would otherwise keep its old mode
     except OSError:
-        pass  # Dateisysteme ohne POSIX-Rechte
+        pass  # file systems without POSIX permissions
 
 
 def safe_name(name, limit=120):
-    """Dateiname, der auf Windows, macOS und Linux gueltig ist."""
+    """Return a file name that is valid on Windows, macOS and Linux."""
     name = _BAD_CHARS.sub("_", name).strip(" .")
     stem, ext = os.path.splitext(name)
     if len(name) > limit:
@@ -86,7 +90,7 @@ def target_path(course_dir, section_name, filepath, filename):
 
 
 def select_courses(courses, wanted):
-    """Gibt (Treffer, Auswahlbegriffe ohne Treffer) zurueck; ohne wanted alle Kurse."""
+    """Return (matching courses, selectors without a match); all courses if wanted is empty."""
     if not wanted:
         return courses, []
     chosen, unmatched = [], []
@@ -100,13 +104,13 @@ def select_courses(courses, wanted):
 
 
 def _ssl_context():
-    # Zertifikatspruefung bleibt immer an; nur die Quelle der CA-Zertifikate wechselt.
+    # Certificate verification always stays on; only the source of CA certificates changes.
     try:
         import certifi
         return ssl.create_default_context(cafile=certifi.where())
     except ImportError:
         pass
-    # python.org-Installationen auf macOS bringen keine CA-Zertifikate mit.
+    # python.org installs on macOS ship without CA certificates.
     if sys.platform == "darwin" and Path("/etc/ssl/cert.pem").exists():
         return ssl.create_default_context(cafile="/etc/ssl/cert.pem")
     return ssl.create_default_context()
@@ -119,20 +123,20 @@ def post(url, data, ctx, attempts=3):
             with urllib.request.urlopen(url, body, timeout=60, context=ctx) as r:
                 return json.loads(r.read().decode())
         except (http.client.IncompleteRead, ConnectionError, TimeoutError):
-            if i == attempts - 1:  # abgebrochene Antwort: kurz warten, erneut versuchen
-                raise RuntimeError("Verbindung zu Moodle mehrfach abgebrochen") from None
+            if i == attempts - 1:  # truncated response: wait briefly, then retry
+                raise RuntimeError("connection to Moodle dropped repeatedly") from None
             time.sleep(2 * (i + 1))
 
 
 def login(base, ctx, path):
-    user = input("Moodle-Anmeldename: ").strip()
-    pw = getpass.getpass("Kennwort (wird nicht angezeigt): ")
+    user = input("Moodle username: ").strip()
+    pw = getpass.getpass("Password (hidden): ")
     res = post(f"{base}/login/token.php",
                {"username": user, "password": pw, "service": "moodle_mobile_app"}, ctx)
     if "token" not in res:
-        raise RuntimeError(f"Anmeldung fehlgeschlagen: {res.get('error', 'unbekannte Antwort')}")
+        raise RuntimeError(f"login failed: {res.get('error', 'unexpected response')}")
     save_token(path, res["token"])
-    print(f"Token gespeichert in {path}")
+    print(f"Token saved to {path}")
 
 
 def api(base, ctx, token, fn, **params):
@@ -147,7 +151,7 @@ def download_course(base, ctx, token, course, out):
     new = skipped = failed = 0
     short = safe_name(course["shortname"])
     for section in api(base, ctx, token, "core_course_get_contents", courseid=course["id"]):
-        sec_name = section.get("name") or f"Abschnitt {section.get('section')}"
+        sec_name = section.get("name") or f"Section {section.get('section')}"
         for mod in section.get("modules", []):
             if mod.get("modname") not in ("resource", "folder"):
                 continue
@@ -160,9 +164,9 @@ def download_course(base, ctx, token, course, out):
                     skipped += 1
                     continue
                 url = c.get("fileurl", "")
-                if not url.startswith(base + "/"):  # Token nie an fremde Hosts schicken
+                if not url.startswith(base + "/"):  # never send the token to another host
                     failed += 1
-                    print(f"  ! {name}: Datei-URL liegt nicht auf {base}")
+                    print(f"  ! {name}: file URL is not on {base}")
                     continue
                 part = target.with_name(target.name + ".part")
                 try:
@@ -175,7 +179,7 @@ def download_course(base, ctx, token, course, out):
                     part.rename(target)
                     new += 1
                     print(f"  + {short}/{target.relative_to(out / short)}")
-                except Exception as e:  # Fehler pro Datei: auslassen, weitermachen
+                except Exception as e:  # per-file failure: skip it and carry on
                     part.unlink(missing_ok=True)
                     failed += 1
                     print(f"  ! {name}: {e}")
@@ -190,7 +194,7 @@ def run(args):
         return
     token = read_token(tpath, LEGACY_TOKEN)
     if not token:
-        sys.exit("Kein Token gefunden. Zuerst: quadratlader.py login")
+        sys.exit("No token found. Run this first: quadratlader login")
 
     uid = api(args.base_url, ctx, token, "core_webservice_get_site_info")["userid"]
     courses = api(args.base_url, ctx, token, "core_enrol_get_users_courses", userid=uid)
@@ -200,45 +204,47 @@ def run(args):
         return
     courses, unmatched = select_courses(courses, args.courses)
     for w in unmatched:
-        print(f"Kein eingeschriebener Kurs passt zu: {w}")
+        print(f"No enrolled course matches: {w}")
 
     new = skipped = failed = 0
     for course in courses:
         print(course["shortname"])
         try:
             n, s, f = download_course(args.base_url, ctx, token, course, args.out)
-        except RuntimeError as e:  # z. B. Kurs ohne Zugriff: naechsten Kurs versuchen
+        except RuntimeError as e:  # e.g. no access to this course: try the next one
             print(f"  ! {e}")
             failed += 1
             continue
         new, skipped, failed = new + n, skipped + s, failed + f
-    print(f"\nFertig: {new} neu, {skipped} uebersprungen (schon vorhanden), {failed} fehlgeschlagen.")
-    print(f"Ordner: {args.out.resolve()}")
+    print(f"\nDone: {new} new, {skipped} skipped (already present), {failed} failed.")
+    print(f"Folder: {args.out.resolve()}")
 
 
 def main(argv=None):
-    for stream in (sys.stdout, sys.stderr):  # Windows-Konsolen: Umlaute nie zum Absturz machen
+    for stream in (sys.stdout, sys.stderr):  # Windows consoles: never crash on non-ASCII names
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(
         prog="quadratlader",
-        description="Laedt Dateien aus Moodle-Kursen (inoffiziell, kein Projekt der TH Mannheim).")
+        description="Download the files of your Moodle courses "
+                    "(unofficial, not a project of TH Mannheim).")
     p.add_argument("command", nargs="?", choices=["login", "download"], default="download",
-                   help="login: Token holen und speichern; download: Dateien laden (Standard)")
-    p.add_argument("--base-url", default=BASE, help="Moodle-Adresse (Standard: %(default)s)")
+                   help="login: get and store a token; download: fetch files (default)")
+    p.add_argument("--base-url", default=BASE, help="Moodle address (default: %(default)s)")
     p.add_argument("--out", type=Path, default=Path("Moodle"),
-                   help="Zielordner (Standard: ./Moodle)")
+                   help="target folder (default: ./Moodle)")
     p.add_argument("--courses", nargs="+", metavar="ID|NAME",
-                   help="Kurs-IDs oder Teile des Kurznamens (Standard: alle eingeschriebenen)")
-    p.add_argument("--list", action="store_true", help="nur eingeschriebene Kurse anzeigen")
+                   help="course IDs or parts of the short name (default: all enrolled)")
+    p.add_argument("--list", action="store_true", help="only list enrolled courses")
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     args = p.parse_args(argv)
     args.base_url = args.base_url.rstrip("/")
     if not args.base_url.startswith("https://"):
-        p.error("--base-url muss mit https:// beginnen")
+        p.error("--base-url must start with https://")
     try:
         run(args)
-    except (RuntimeError, OSError, ValueError, http.client.HTTPException) as e:  # OSError umfasst URLError/HTTPError
-        sys.exit(f"Fehler: {e}")
+    except (RuntimeError, OSError, ValueError, http.client.HTTPException) as e:
+        sys.exit(f"Error: {e}")  # OSError covers URLError/HTTPError
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-labelledby="t d">
   <title id="t">quadratlader</title>
-  <desc id="d">Deine Moodle-Kurse. Offline. In Ordnung. Inoffizielles Community-Tool.</desc>
+  <desc id="d">Your Moodle courses. Offline. In order. Unofficial community tool.</desc>
   <rect width="1280" height="320" fill="#FFFFFF"/>
   <rect x="0" y="312" width="1280" height="8" fill="#C12552"/>
   <!-- Icon -->
@@ -17,7 +17,7 @@
   <!-- Name und Claim -->
   <g font-family="'Helvetica Neue', Helvetica, Arial, 'Segoe UI', 'DejaVu Sans', sans-serif">
     <text x="296" y="164" font-size="96" font-weight="700" fill="#333333">quadrat<tspan fill="#C12552">lader</tspan></text>
-    <text x="300" y="224" font-size="36" fill="#727880">Deine Moodle-Kurse. Offline. In Ordnung.</text>
+    <text x="300" y="224" font-size="36" fill="#727880">Your Moodle courses. Offline. In order.</text>
   </g>
   <!-- Quadratraster -->
   <g fill="#C12552">

@@ -12,7 +12,7 @@ venv/
 .coverage
 htmlcov/
 
-# Projekt: Downloads, Teilddateien, Zugangsdaten
+# Project: downloads, partial files, credentials
 Moodle/
 *.part
 .moodle_token
@@ -27,5 +27,5 @@ Moodle/
 *.swp
 Thumbs.db
 
-# Lokale Agenten-Einstellungen
+# Local agent settings
 .claude/
