@@ -4,9 +4,9 @@
 
 <p align="center">
   <a href="https://github.com/r00tnomade/quadratlader/actions/workflows/ci.yml"><img src="https://github.com/r00tnomade/quadratlader/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/python-3.8%2B-333333" alt="Python 3.8+">
-  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-727880" alt="Linux | macOS | Windows">
-  <img src="https://img.shields.io/badge/license-MIT-C12552" alt="MIT license">
+  <img src="https://img.shields.io/badge/python-3.9%2B-0000FF" alt="Python 3.9+">
+  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-0000FF" alt="Linux | macOS | Windows">
+  <img src="https://img.shields.io/badge/license-MIT-0000FF" alt="MIT license">
 </p>
 
 **quadratlader** is a small command-line tool that downloads every file from your Moodle courses and sorts it by course and section. Run it again whenever you like: it only fetches what is new and never overwrites anything.
@@ -25,7 +25,7 @@
 
 ## Installation
 
-You need Python 3.8 or newer and a Moodle account.
+You need Python 3.9 or newer and a Moodle account.
 
 **With pipx** (gives you a `quadratlader` command):
 
@@ -98,7 +98,7 @@ Treat the token like a password: anyone who has it can read your Moodle data. On
 python3 -m unittest
 ```
 
-CI runs the tests on Linux, macOS and Windows with Python 3.8 and 3.13.
+CI runs the tests on Linux, macOS and Windows with Python 3.9 and 3.13.
 
 ## License
 
