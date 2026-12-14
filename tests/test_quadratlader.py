@@ -102,6 +102,43 @@ class Paths(unittest.TestCase):
         self.assertFalse(q.SKIP.search("Skript.pdf"))
 
 
+class Updates(unittest.TestCase):
+    def test_updated_name(self):
+        ts = 1797465600  # 2026-12-17 UTC
+        self.assertEqual(q.updated_name(Path("a/Skript.pdf"), ts),
+                         Path("a/Skript (updated 2026-12-17).pdf"))
+
+    def test_changed_in_moodle(self):
+        import os
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "x.pdf"
+            f.write_bytes(b"12345")
+            os.utime(f, (1000, 1000))
+            self.assertFalse(q.changed_in_moodle(f, 5, 2000))     # same size
+            self.assertTrue(q.changed_in_moodle(f, 9, 2000))      # bigger and newer
+            self.assertFalse(q.changed_in_moodle(f, 9, 900))      # local copy is newer
+            self.assertFalse(q.changed_in_moodle(f, None, 2000))  # Moodle gave no size
+
+
+class Config(unittest.TestCase):
+    def test_roundtrip_and_broken_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "c" / "config.json"
+            self.assertEqual(q.load_config(p), {})
+            q.save_config(p, {"out": "/x"})
+            self.assertEqual(q.load_config(p), {"out": "/x"})
+            p.write_text("not json")
+            self.assertEqual(q.load_config(p), {})
+
+    def test_resolve_out(self):
+        class A:
+            out = None
+        self.assertEqual(q.resolve_out(A, {"out": "/saved"}), Path("/saved"))
+        self.assertEqual(q.resolve_out(A, {}), Path("Moodle").resolve())
+        A.out = Path("new")
+        self.assertEqual(q.resolve_out(A, {"out": "/saved"}), Path("new").resolve())
+
+
 class Cli(unittest.TestCase):
     def test_rejects_plain_http(self):
         with self.assertRaises(SystemExit):
