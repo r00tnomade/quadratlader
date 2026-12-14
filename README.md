@@ -3,7 +3,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/r00tnomade/quadratlader/actions/workflows/ci.yml"><img src="https://github.com/r00tnomade/quadratlader/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/python-3.9%2B-0000FF" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-0000FF" alt="Linux | macOS | Windows">
   <img src="https://img.shields.io/badge/license-MIT-0000FF" alt="MIT license">
@@ -98,7 +97,7 @@ Treat the token like a password: anyone who has it can read your Moodle data. On
 python3 -m unittest
 ```
 
-CI runs the tests on Linux, macOS and Windows with Python 3.9 and 3.13.
+A GitHub Actions workflow runs the tests on Linux, macOS and Windows with Python 3.9 and 3.13. It is started manually (Actions → CI → Run workflow).
 
 ## License
 
