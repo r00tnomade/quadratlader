@@ -30,7 +30,7 @@ Es werden nur Dateien aus Aktivitäten vom Typ "Datei" und "Verzeichnis" geladen
 Per Git:
 
 ```sh
-git clone <URL-dieses-Repositories>
+git clone https://github.com/r00tnomade/quadratlader.git
 cd quadratlader
 ```
 
